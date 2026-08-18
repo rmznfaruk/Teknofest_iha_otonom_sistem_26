@@ -1,0 +1,18 @@
+# AI / Vision Dependencies
+# Note: For GPU support (CUDA), install PyTorch with CUDA directly from pytorch.org
+torch
+torchvision
+numpy
+opencv-python
+ultralytics
+lap>=0.5.12
+
+# Drone Control & Communication
+mavsdk
+pymavlink
+pyserial
+
+# UI and Tools
+PyQt6>=6.6
+cryptography
+PyYAML

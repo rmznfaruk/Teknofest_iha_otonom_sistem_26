@@ -1,0 +1,229 @@
+# config.yaml
+# Kamera, model, PID, inis ve acil durum ayarlari.
+
+display:
+  box_thickness: 2
+  font_scale: 0.6
+  show_confidence: true
+  show_fps: true
+  show_labels: true
+  show_track_id: true
+  show_trajectories: true
+  trajectory_length: 50
+
+logging:
+  csv_path: tracking_log.csv
+  enabled: true
+  log_interval: 1
+
+mavlink:
+  enabled: true
+  # Drone (Goku GN745) Telemetri Portu
+  # Ornek: "tcp:127.0.0.1:5762" (SITL) veya "COM4" (Gercek RF)
+  port: "tcp:127.0.0.1:5762"
+  baud: 115200
+  # Gercek drone icin kamera govdeye sabitse BODY_OFFSET_NED daha guvenli:
+  # vx=ileri, vy=sag, vz=asagi. Lokal dunya koordinati istenirse LOCAL_NED.
+  velocity_frame: "BODY_OFFSET_NED"
+  # Yarismada otomatik arm riskli; once yer kontrol istasyonu ile arm edin.
+  arm_on_start: false
+
+control:
+  # Hedef merkeze yeterince yakin ise komut sifirlanir, osilasyon azalir.
+  center_deadband: 0.05
+  # Pixhawk'a giden velocity komut frekansi.
+  command_rate_hz: 10
+  # Kamera montajina gore gerekirse -1 yapin.
+  image_x_to_right_velocity: 1.0
+  image_y_to_forward_velocity: 1.0
+  # Hedef kenara yaklasinca merkeze alma biraz guclenir.
+  edge_recovery_gain: 1.4
+  # Kisa hedef kaybinda tahminle dusuk hizda devam edilir.
+  coast_gain: 0.35
+  coast_frames: 12
+
+landing:
+  # Hedef merkezde belli sure sabit kalirsa LAND baslar.
+  auto_land_enabled: true
+  center_error: 0.08
+  stable_frames: 45
+  min_target_area_ratio: 0.02
+  # Hedef kenara yakinsa inis baslatilmaz, once merkezlenir.
+  edge_margin_ratio: 0.08
+
+emergency:
+  # Hedef uzun sure kaybolursa gercek ucusta LAND acil durumu tetiklenir.
+  # Drone batarya suresi 2-5 dk oldugu icin 6sn (180 frame) yerine 3sn'e
+  # dusuruldu - kisa ucus suresinde boşa arama pili tuketir.
+  target_lost_frames: 90
+
+model_iha:
+  weights: "iha_levha_best.pt"
+  device: "auto"
+  confidence: 0.35
+  iou: 0.45
+  image_size: 640
+  classes: null
+
+model_drone:
+  weights: "drone_plaka_best.pt"
+  device: "auto"
+  confidence: 0.30
+  iou: 0.40
+  image_size: 640
+  classes: null
+
+output:
+  output_path: output.mp4
+  save_video: true
+
+pid:
+  kp: 0.08
+  ki: 0.005
+  kd: 0.03
+  # Ilk gercek ucus testinde dusuk hiz daha guvenlidir.
+  output_limit: 0.4
+  output_smoothing: 0.35
+  slew_rate_limit: 1.0
+
+source_iha:
+  type: usb_camera
+  webcam_id: 0
+  width: 1280
+  height: 720
+  fps: 30
+
+source_drone:
+  type: usb_camera
+  webcam_id: 0
+  width: 1280
+  height: 720
+  fps: 30
+
+tracker:
+  frame_rate: 30
+  # Dusuk match_thresh: hizli harekette buyuk konum farki olunca bile eslestirir
+  match_thresh: 0.5
+  # Yuksek track_buffer: 6 saniye kayip sonrasi bile ID korunur
+  track_buffer: 180
+  # Dusuk track_thresh: dusuk guvenli tespitleri de takibe alir
+  track_thresh: 0.25
+  # Sabit kamera (webcam/drone sabit): sparseOptFlow
+  # Hareketli kamera (drone ucus): orb
+  gmc_method: "orb"
+
+virtual_line:
+  color:
+  - 0
+  - 255
+  - 255
+  enabled: true
+  orientation: horizontal
+  position: 0.5
+
+# --- Kopru Gecis Ayarlari ---
+bridge:
+  enabled: true
+  coast_frames: 60
+  confidence_drop: 0.15
+  # Saha olculerine gore kopru konumlari (Metre)
+  zone_x_start: 40.0
+  zone_x_end: 60.0
+  # KOPRU CIKISI (Aracin cikacagi tahmin edilen yon - Ornek X koordinati)
+  exit_x: 65.0
+  # KOPRU GIRISI (Aracin girdigi ve geri donulebilecek yon - Ornek X koordinati)
+  entrance_x: 35.0
+  rescan_altitude_m: 15.0
+
+# --- Guvenlik ve Failsafe ---
+# Olmazsa olmaz guvenlik kontrolleri.
+failsafe:
+  # Kamera donma tespiti: bu kadar frame ayni ise donmus sayilir.
+  camera_freeze_frames: 30
+  # False positive orani bu degeri gecerse hedef gercek degildir.
+  max_false_positive_rate: 0.8
+  # Arama modu timeout: bu kadar frame'de hedef bulunamazsa arama biter.
+  search_timeout_frames: 300
+  # Hedef kaybolursa son bilinen konuma don.
+  return_to_last_known: true
+  # Arama modunda sonuc bulunamazsa LAND mi RTL mi?
+  lost_action: "LAND"
+
+# --- IHA (Tasiyici Sabit Kanat) Ayarlari ---
+# iha_controller.py bu degerleri okur.
+iha:
+  # IHA (Matek) Telemetri Portu
+  # Ornek: "tcp:127.0.0.1:5760" (SITL) veya "COM5" (Gercek RF)
+  connection_port: "tcp:127.0.0.1:5760"  
+  baud: 57600
+  # Agirliklar (gram) - CG/trim hesaplarinda kullanilir.
+  total_weight_g: 2740
+  weight_without_drone_g: 2600
+  drone_weight_g: 140
+  # Tarama parametreleri - TEK GECIS (kamera FOV'u 30m genisligi tek
+  # hatta kapsiyor, lawnmower/zigzag YOK).
+  scan_altitude_m: 25.0
+  scan_speed_min_ms: 10.0
+  scan_speed_max_ms: 15.0
+  scan_area_length_m: 100.0
+  scan_lane_spacing_m: 15.0
+
+# --- Sifreleme (Kripto) Ayarlari ---
+crypto:
+  enabled: false
+  secret_key: "Teknofest2026RYS" # 16 byte sarttir!
+  port: 5000
+  # Mission tam otonom: TAKEOFF + tek hat + LAND ayni .waypoints dosyasinda.
+  # Sahada AUTO moda alip arm etmek yeterli - kod mudahalesi gerekmez.
+  takeoff_pitch_deg: 15.0
+
+# --- Kamera (IHA ve Drone - Sabit Montaj) ---
+# Model: Flywoo 1S Nano Camera V3, 1/3" CMOS, lens 1.8mm/F2.5
+# FOV hesabi: sensor 4.8x3.6mm (1/3" format, 4:3) / lens 1.8mm
+#   yatay FOV = 2*atan(2.4/1.8) = ~106 derece
+#   dikey FOV = 2*atan(1.8/1.8) = ~90 derece
+#   diyagonal FOV = 2*atan(3/1.8) = ~118 derece
+# NOT: 1.8mm cok genis acili lens - kenarlarda fisheye distorsiyonu var,
+# guvenilir tespit alani merkeze yakin ~%70 kabul edilmeli.
+camera_mount:
+  iha_angle_deg: 90       # 90 = tam asagi bakan (nadir)
+  drone_angle_deg: 70     # Hafif one egik (70 derece = dikeyden 20 derece one)
+  tv_lines: 1200          # Analog FPV kamera cozunurlugu (TVL)
+  fov_horizontal_deg: 106
+  fov_vertical_deg: 90
+  fov_diagonal_deg: 118
+  # Drone icin de ayni kamera modeli varsayildi - farkliysa guncelle.
+  effective_reliable_fov_ratio: 0.70  # Fisheye kenar distorsiyonu nedeniyle
+
+# --- Birakma (Release) Mekanizmasi ---
+release:
+  servo_channel: 9          # Pixhawk AUX1
+  pwm_locked: 1100
+  pwm_open: 1900
+  max_roll_deg: 8.0         # Bunun uzerinde birakma yapilmaz
+  max_pitch_deg: 8.0
+  min_altitude_m: 20.0      # Tarama irtifasindan (25m) biraz toleranslı alt sinir
+  max_altitude_m: 35.0
+  post_release_stabilize_s: 2.0  # Agirlik degisimi (~%5) sonrasi bekleme
+
+# --- Tarama Ayarlari ---
+# Alan tarama ve yeniden tarama parametreleri.
+scan:
+  # Hedef bulunamazsa bolgey tekrar tara.
+  rescan_on_miss: true
+  # Maksimum yeniden tarama denemesi.
+  max_rescan_attempts: 2
+  # Yeniden taramada irtifa degisimi (metre)
+  altitude_change_m: 5.0
+
+# --- Engel Kacinma (Sensorsuz) ---
+# YOLO tespitlerine dayali vision-based obstacle avoidance
+obstacle_avoidance:
+  enabled: true
+  # Eger engel ekranin %X'inden buyukse kacin (orn: 0.20 = %20)
+  danger_area_ratio: 0.20
+  # Saga veya sola kacis hizi (m/s)
+  avoid_speed_xy: 1.5
+  # Yukari tirmanis hizi (m/s) - NED formatinda eksi yukari demek
+  avoid_speed_z: -1.0
+
